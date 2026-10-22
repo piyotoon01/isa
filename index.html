@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>ISA 한 장 정리 · 삐요</title>
+<meta name="description" content="ISA가 뭔지, 왜 좋은지, 어떻게 만드는지. 삐요가 이것만 보면 끝나게 정리했어요. 2026년 10월 기준.">
+<meta property="og:title" content="ISA 한 장 정리 · 삐요">
+<meta property="og:description" content="ISA가 뭐야? 왜 좋아? 어떻게 만들어? 이거 하나면 끝.">
+<meta property="og:image" content="https://piyotoon01.github.io/isa/img/og.png">
+<meta property="og:url" content="https://piyotoon01.github.io/isa/">
+<meta property="og:type" content="website">
+<link rel="icon" href="img/piyo-isa.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<style>
+  @font-face{font-family:'GmarketSans'; font-weight:300; font-display:swap; src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansLight.woff') format('woff')}
+  @font-face{font-family:'GmarketSans'; font-weight:500; font-display:swap; src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansMedium.woff') format('woff')}
+  @font-face{font-family:'GmarketSans'; font-weight:700; font-display:swap; src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansBold.woff') format('woff')}
+  :root{
+    --ink:#1A1A1A; --sub:#55534E; --faint:#8A8780; --line:#1A1A1A; --hair:#E6E3DC;
+    --blue:#2E4BFF; --blue-soft:#EDF0FF; --red:#E02020; --red-soft:#FDECEC;
+    --yel:#FFF6C2; --yel-d:#FFE566; --bg:#FFFFFF; --card:#FFFFFF; --soft:#FAF9F6;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html{-webkit-text-size-adjust:100%; scroll-behavior:smooth}
+  body{font-family:'GmarketSans',-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif; font-weight:300;
+    background:var(--bg); color:var(--ink); line-height:1.65; font-size:16px; word-break:keep-all; overflow-wrap:break-word;
+    letter-spacing:-.02em}
+  b,strong{font-weight:500}
+  .wrap{max-width:600px; margin:0 auto; padding:0 18px 80px}
+  .blue{color:var(--blue)} .red{color:var(--red)}
+  .num{font-feature-settings:"tnum"}
+
+  /* 머리 */
+  header{padding:34px 0 22px; position:relative}
+  .date{font-size:14px; color:var(--sub)}
+  h1{font-weight:700; font-size:clamp(40px,11vw,58px); line-height:1.12; letter-spacing:-.05em; margin:10px 0 14px}
+  h1 .blue{display:block}
+  .lead{font-size:17px; color:var(--sub)}
+  .lead b{color:var(--ink)}
+
+  /* 목차 */
+  nav.toc{display:flex; flex-wrap:wrap; gap:6px; margin:22px 0 6px}
+  nav.toc a{display:inline-block; border:1.5px solid var(--line); border-radius:999px; padding:6px 11px 4px; font-size:13.5px;
+    color:var(--ink); text-decoration:none; font-weight:500; background:#fff}
+  nav.toc a:active{background:var(--yel)}
+
+  /* 섹션 */
+  section{padding-top:40px; scroll-margin-top:10px}
+  .pill{display:inline-block; border:2.5px solid var(--line); border-radius:999px; padding:10px 20px 7px; font-size:22px; font-weight:700;
+    letter-spacing:-.04em; background:#fff}
+  .ans{font-size:17px; margin:12px 0 18px; color:var(--ink)}
+  .ans::before{content:"→ "; color:var(--blue); font-weight:700}
+  p{margin:10px 0}
+  .muted{color:var(--sub)}
+  .small{font-size:14px; color:var(--sub)}
+
+  /* 항목 줄 */
+  .items{list-style:none; margin:6px 0}
+  .items li{padding:14px 0; border-top:1.5px dashed var(--hair)}
+  .items li:first-child{border-top:none}
+  .items .h{font-size:19px; font-weight:500; display:block; line-height:1.4}
+  .items .d{display:block; color:var(--sub); font-size:15.5px; margin-top:3px}
+  .items .n{color:var(--ink); font-weight:700; margin-right:4px}
+
+  /* 상자 */
+  .box{border:2px solid var(--line); border-radius:22px; padding:18px 18px 16px; margin:16px 0; background:var(--card)}
+  .box.yel{background:var(--yel)}
+  .box.soft{background:var(--soft); border-color:var(--hair)}
+  .box.warn{border-color:var(--red); background:var(--red-soft)}
+  .box h3{font-size:18px; font-weight:700; margin-bottom:6px; letter-spacing:-.03em}
+
+  /* VS */
+  .vs{display:grid; grid-template-columns:1fr 1fr; gap:10px; position:relative; margin:14px 0 8px}
+  .vs .c{border:2px solid var(--line); border-radius:20px; padding:16px 8px 14px; text-align:center; background:#FFFEFA}
+  .vs .t{font-weight:500; font-size:16px}
+  .vs .s{font-size:13px; color:var(--sub)}
+  .vs .v{font-size:27px; font-weight:700; letter-spacing:-.04em; margin-top:4px}
+  .vs .mid{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:44px; height:44px; border-radius:50%;
+    border:2px solid var(--line); background:#fff; display:grid; place-items:center; font-weight:700; font-size:14px}
+
+  /* 표 */
+  .tbl{width:100%; border-collapse:separate; border-spacing:0; border:2px solid var(--line); border-radius:18px; overflow:hidden; margin:14px 0; font-size:15px}
+  .tbl th,.tbl td{padding:11px 10px; text-align:left; vertical-align:top; border-top:1.5px solid var(--hair)}
+  .tbl tr:first-child th,.tbl tr:first-child td{border-top:none}
+  .tbl th{width:34%; font-weight:500; color:var(--sub); background:var(--soft)}
+  .tbl td b{font-weight:700}
+  .tbl.cols th{width:auto; background:#fff; color:var(--ink); border-bottom:2px solid var(--line); text-align:center}
+  .tbl.cols td{text-align:center}
+  .tbl.cols td:first-child{text-align:left; color:var(--sub); background:var(--soft); font-weight:500}
+  .tbl .hl{background:var(--blue-soft)}
+  .scroll{overflow-x:auto; -webkit-overflow-scrolling:touch}
+
+  /* 단계 */
+  .steps{counter-reset:s; list-style:none}
+  .steps li{position:relative; padding:0 0 18px 46px}
+  .steps li::before{counter-increment:s; content:counter(s); position:absolute; left:0; top:-2px; width:32px; height:32px; border-radius:50%;
+    border:2px solid var(--line); display:grid; place-items:center; font-weight:700; font-size:15px; background:#fff}
+  .steps li::after{content:""; position:absolute; left:16px; top:32px; bottom:2px; border-left:2px dashed var(--hair)}
+  .steps li:last-child::after{display:none}
+  .steps .h{font-weight:500; font-size:18px; display:block}
+  .steps .d{color:var(--sub); font-size:15.5px; display:block}
+
+  /* 점검 */
+  .check label{display:flex; gap:12px; align-items:flex-start; padding:12px 0; border-top:1.5px dashed var(--hair); cursor:pointer; font-size:16.5px}
+  .check label:first-of-type{border-top:none}
+  .check input{appearance:none; -webkit-appearance:none; width:26px; height:26px; border:2px solid var(--line); border-radius:8px; flex:none; margin-top:1px; background:#fff; display:grid; place-items:center}
+  .check input:checked{background:var(--blue); border-color:var(--blue)}
+  .check input:checked::after{content:""; width:7px; height:13px; border:solid #fff; border-width:0 3px 3px 0; transform:rotate(45deg) translate(-1px,-1px)}
+  .check .q{display:block} .check .why{display:block; font-size:14px; color:var(--sub)}
+  #todo{margin-top:8px}
+  #todo li{margin:8px 0 0 18px}
+  .done{color:var(--blue); font-weight:500}
+
+  /* 자주 묻는 질문 */
+  details{border-top:1.5px dashed var(--hair); padding:14px 0}
+  details:first-of-type{border-top:none}
+  summary{font-weight:500; font-size:17px; cursor:pointer; list-style:none; position:relative; padding-right:28px}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+"; position:absolute; right:4px; top:-2px; font-size:22px; color:var(--blue)}
+  details[open] summary::after{content:"−"}
+  details p{color:var(--sub); font-size:15.5px}
+
+  .hl-y{background:linear-gradient(transparent 58%, var(--yel-d) 58%)}
+  footer{margin-top:46px; border-top:2px solid var(--line); padding-top:18px; font-size:13.5px; color:var(--sub)}
+  footer a{color:var(--ink)}
+  footer ul{margin:6px 0 10px 18px}
+  .links{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:18px 0}
+  .links a{border:2px solid var(--line); border-radius:16px; padding:12px; text-align:center; text-decoration:none; color:var(--ink); font-weight:500; background:#fff}
+  .links a.main{grid-column:1/-1; background:var(--yel)}
+  .top{position:fixed; right:14px; bottom:16px; width:46px; height:46px; border-radius:50%; border:2px solid var(--line); background:#fff;
+    display:grid; place-items:center; text-decoration:none; color:var(--ink); font-weight:700; box-shadow:0 2px 0 var(--line)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="date">2026년 10월 기준 · 삐요의 ISA 정리표</div>
+  <h1>ISA<span class="blue">한 장 정리</span></h1>
+  <p class="lead">ISA가 뭐야? 왜 좋아? 어떻게 만들어?<br><b>이거 하나 보면 끝나게</b> 정리했어.</p>
+  <nav class="toc" aria-label="목차">
+    <a href="#what">ISA가 뭐야</a><a href="#why">왜 좋아</a><a href="#nums">숫자 한눈에</a><a href="#who">누가 만들어</a>
+    <a href="#type">어떤 종류로</a><a href="#seomin">서민형</a><a href="#how">만드는 법</a><a href="#after">만들고 나서</a>
+    <a href="#three">3년 뒤</a><a href="#warn">주의할 것</a><a href="#mycheck">내 ISA 점검</a><a href="#faq">자주 묻는 질문</a><a href="#save">한 장 저장</a>
+  </nav>
+</header>
+
+<!-- 1 -->
+<section id="what">
+  <span class="pill">ISA가 뭐야?</span>
+  <p class="ans">세금 덜 내게 해주는 <b>투자 바구니</b>야</p>
+  <p>ISA(개인종합자산관리계좌)는 <b>예금 · 펀드 · ETF · 주식</b>을 계좌 하나에 담아 굴리는 통장이야.
+    이 바구니 안에서 번 돈에는 <b class="blue">세금을 안 매기거나 적게</b> 매겨 줘.</p>
+  <p>일반 주식 계좌와 다른 건 <b>번 돈에 붙는 세금</b>이야. 대신 가입한 날부터 <b class="red">3년</b>은 유지해야 해.</p>
+</section>
+
+<!-- 2 -->
+<section id="why">
+  <span class="pill">왜 좋아?</span>
+  <p class="ans">번 돈에서 세금을 <b>덜 떼</b></p>
+  <ul class="items">
+    <li><span class="h"><span class="n">1.</span>수익 <b class="blue">200만원</b>까지 세금 0원</span><span class="d">서민형 · 농어민형은 400만원까지. 이걸 <b>비과세 한도</b>라고 해.</span></li>
+    <li><span class="h"><span class="n">2.</span>한도 넘는 수익도 15.4% 대신 <b class="blue">9.9%</b></span><span class="d">다른 소득이랑 안 합치고 따로 낮게 매겨 (분리과세)</span></li>
+    <li><span class="h"><span class="n">3.</span>손해 본 건 <b class="blue">빼고</b> 계산해</span><span class="d">A로 +300만, B로 -100만이면 <b>+200만</b>에만 세금. 일반 계좌는 이게 안 돼. (국내 주식형 펀드 · ETF 손실은 빼 주지 않아)</span></li>
+  </ul>
+  <div class="box soft">
+    <h3>예를 들면</h3>
+    <p class="small">이자 · 배당 수익이 30만원 생겼을 때 떼이는 세금</p>
+    <div class="vs">
+      <div class="c"><div class="t">일반 통장</div><div class="s">15.4%</div><div class="v red num">4만 6,200원</div></div>
+      <div class="c"><div class="t">ISA 안에서</div><div class="s">비과세 한도 안</div><div class="v blue num">0원</div></div>
+      <div class="mid">VS</div>
+    </div>
+    <p class="small">수익이 300만원이면? 일반 통장 <b>46만 2,000원</b> · ISA(일반형)는 200만원까지 0원 + 넘는 100만원에 9.9% = <b class="blue">9만 9,000원</b></p>
+  </div>
+  <div class="box">
+    <h3>꼭 알아 둘 것</h3>
+    <p>국내 주식을 사고팔아 번 돈(매매차익)은 대주주가 아니면 <b>일반 계좌에서도 원래 세금이 없어.</b>
+      ISA 혜택이 크게 느껴지는 건 <b>이자 · 배당</b>, 그리고 <b>국내에 상장된 해외 ETF</b>(미국 S&amp;P500 ETF 같은 것)로 번 돈이야. 이건 일반 계좌에서 15.4%를 떼거든.</p>
+  </div>
+</section>
+
+<!-- 3 -->
+<section id="nums">
+  <span class="pill">숫자 한눈에</span>
+  <p class="ans">이 표만 저장해도 반은 끝</p>
+  <table class="tbl">
+    <tr><th>비과세 한도</th><td>일반형 <b>200만원</b> · 서민형 · 농어민형 <b class="blue">400만원</b> (순이익 기준)</td></tr>
+    <tr><th>초과분 과세</th><td><b>9.9%</b> 분리과세 (일반 계좌는 15.4%)</td></tr>
+    <tr><th>납입 한도</th><td>연 <b>2,000만원</b> · 총 <b class="blue">1억원</b></td></tr>
+    <tr><th>미납입 한도</th><td>다음 해로 <b>이월</b>돼</td></tr>
+    <tr><th>의무가입기간</th><td><b class="red">3년</b> (가입일부터)</td></tr>
+    <tr><th>만기</th><td>3년 이상 내가 정해 · <b>길게</b> 잡는 게 좋아 · 만기 <b>전에만</b> 연장 가능</td></tr>
+    <tr><th>중도인출</th><td>넣은 <b>원금까지는</b> 언제든 (뺀 만큼 한도는 안 돌아와)</td></tr>
+    <tr><th>가입 계좌 수</th><td>한 사람에 <b>한 계좌</b> (모든 금융사 · 모든 종류 통틀어)</td></tr>
+    <tr><th>과세 시점</th><td>만기나 해지할 때 계좌 전체 <b>순이익</b>으로 한 번에</td></tr>
+  </table>
+</section>
+
+<!-- 4 -->
+<section id="who">
+  <span class="pill">누가 만들 수 있어?</span>
+  <p class="ans">아래 조건이 맞으면 OK</p>
+  <ul class="items">
+    <li><span class="h"><span class="n">1.</span>만 19세 이상</span><span class="d">작년에 일해서 근로소득이 있었으면 만 15세부터</span></li>
+    <li><span class="h"><span class="n">2.</span>최근 3년 <b class="red">금융소득종합과세</b> 대상이 아닐 것</span><span class="d">이자 · 배당이 1년에 2,000만원 넘은 적이 없으면 OK. 연장할 때도 다시 봐.</span></li>
+    <li><span class="h"><span class="n">3.</span>지금 ISA가 <b>없을 것</b></span><span class="d">한 사람에 한 계좌라, 이미 있으면 새로 못 만들어</span></li>
+  </ul>
+</section>
+
+<!-- 5 -->
+<section id="type">
+  <span class="pill">어떤 종류로 만들어?</span>
+  <p class="ans">주식 · ETF 굴릴 거면 <b class="blue">증권사 중개형</b></p>
+  <div class="scroll">
+  <table class="tbl cols">
+    <tr><th></th><th class="hl">중개형</th><th>신탁형</th><th>일임형</th></tr>
+    <tr><td>어디서</td><td class="hl"><b>증권사만</b></td><td>은행 · 증권사</td><td>은행 · 증권사</td></tr>
+    <tr><td>누가 골라</td><td class="hl">내가 직접 사고팔기</td><td>내가 고르고 금융사에 지시</td><td>전문가가 굴려 줘</td></tr>
+    <tr><td>국내 주식</td><td class="hl"><b class="blue">○</b></td><td>△<br><span class="small">일부 은행 · 정해진 종목만</span></td><td>×</td></tr>
+    <tr><td>ETF · 펀드</td><td class="hl">○</td><td>펀드 ○<br><span class="small">ETF는 금융사마다</span></td><td>○ (정해진 구성)</td></tr>
+    <tr><td>예금</td><td class="hl">×</td><td>○</td><td>-</td></tr>
+    <tr><td>비용</td><td class="hl">매매 수수료</td><td>신탁보수</td><td>일임수수료</td></tr>
+    <tr><td>이런 사람</td><td class="hl">ETF 모으기 할 사람</td><td>예금 위주로 둘 사람</td><td>고르기 귀찮은 사람</td></tr>
+  </table>
+  </div>
+  <p class="small">은행에서는 신탁형 · 일임형만 만들 수 있어. ETF를 직접 사려면 증권사 중개형으로.</p>
+</section>
+
+<!-- 6 -->
+<section id="seomin">
+  <span class="pill">일반형 vs 서민형</span>
+  <p class="ans">서민형이면 세금 0원 한도가 <b>두 배</b></p>
+  <div class="vs">
+    <div class="c"><div class="t">일반형</div><div class="s">이만큼 수익까지 세금 0원</div><div class="v num">200만원</div></div>
+    <div class="c"><div class="t">서민형</div><div class="s">이만큼 수익까지 세금 0원</div><div class="v blue num">400만원</div></div>
+    <div class="mid">VS</div>
+  </div>
+  <ul class="items">
+    <li><span class="h">작년 총급여 <b class="blue">5,000만원 이하</b>면 서민형</span><span class="d">근로소득 말고 다른 소득(사업 · 프리랜서 등)도 있으면 종합소득 3,800만원 이하여야 해. 농어민은 농어민형(400만원)도 있어.</span></li>
+    <li><span class="h">내가 고르는 게 아니라 <b>소득으로 정해져</b></span><span class="d">증빙 안 내면 일반형으로 만들어져. 홈택스에서 <b>소득확인증명서(개인종합자산관리계좌 가입용)</b>를 떼서 내면 돼.</span></li>
+    <li><span class="h">이미 일반형으로 만들었다면?</span><span class="d"><b>가입한 해</b>나 <b>연장할 때</b> 소득확인증명서를 내면 서민형으로 바꿀 수 있어. 앱으로 되는지 지점에 가야 하는지는 금융사마다 달라.</span></li>
+    <li><span class="h">한 번 서민형이면 만기까지 쭉</span><span class="d">대신 국세청이 다음 해에 소득을 확인해서, 조건이 안 맞았으면 일반형으로 바뀌어.</span></li>
+  </ul>
+</section>
+
+<!-- 7 -->
+<section id="how">
+  <span class="pill">어떻게 만들어?</span>
+  <p class="ans">증권사 앱에서 10분이면 돼</p>
+  <ol class="steps">
+    <li><span class="h">증권사 고르기</span><span class="d">혜택은 비슷해서, 지금 <b>가입 이벤트</b> 좋은 곳으로. 이벤트는 증권사마다 · 매번 달라.</span></li>
+    <li><span class="h">앱에서 비대면 개설</span><span class="d">신분증(주민등록증 · 운전면허증), 본인 휴대폰, 본인 명의 다른 은행 계좌가 있으면 돼. 개설 가능 시간은 증권사마다 달라.</span></li>
+    <li><span class="h">종류는 <b class="blue">중개형</b></span><span class="d">주식 · ETF를 직접 살 수 있는 건 중개형뿐이야.</span></li>
+    <li><span class="h">만기는 <b class="blue">길게</b></span><span class="d">3년은 '최소'일 뿐이야. 3년만 지나면 언제 깨도 혜택 그대로라 길게 잡아도 손해가 없어.</span></li>
+    <li><span class="h">서민형 대상이면 <b class="blue">소득확인증명서</b> 내기</span><span class="d">홈택스에서 「소득확인증명서(개인종합자산관리계좌 가입용)」를 떼서 내. 가입한 해 안에 내야 해.</span></li>
+    <li><span class="h">돈 넣고 ETF 사기</span><span class="d">넣기만 하면 현금으로 놀아. 뭘 살지는 <b>다음 편 ETF 지도</b>에서!</span></li>
+  </ol>
+  <div class="box soft">
+    <h3>돈이 없어도 먼저 만들어 둬</h3>
+    <p class="small" style="margin:0">3년 의무가입기간은 가입한 날부터 세어지고, 못 넣은 납입 한도는 다음 해로 이월돼.</p>
+  </div>
+</section>
+
+<!-- 8 -->
+<section id="after">
+  <span class="pill">만들고 나서</span>
+  <p class="ans">넣기만 하지 말고 <b>사야</b> 굴러가</p>
+  <ul class="items">
+    <li><span class="h">돈만 넣으면 <b>현금</b>으로 그대로 있어</span><span class="d">중개형은 ETF나 주식을 직접 사야 수익이 생겨.</span></li>
+    <li><span class="h"><b class="blue">1만원</b>으로도 살 수 있는 ETF가 있어</span><span class="d">한 주씩 사는 거라 적은 돈으로도 시작할 수 있어.</span></li>
+    <li><span class="h">넣은 <b>원금까지는</b> 언제든 뺄 수 있어</span><span class="d">대신 뺀 만큼 넣을 수 있는 한도가 다시 생기진 않아. 가입 3년 안에 원금보다 많이(수익까지) 빼면 중도해지로 봐.</span></li>
+    <li><span class="h">미국 주식을 <b>직접</b>은 못 사</span><span class="d">해외 주식, 해외 거래소에 상장된 ETF는 안 돼. 대신 국내에 상장된 미국 지수 ETF(S&amp;P500 · 나스닥100 같은 것)는 살 수 있어.</span></li>
+  </ul>
+</section>
+
+<!-- 9 -->
+<section id="three">
+  <span class="pill">3년 지나면?</span>
+  <p class="ans">세 가지 중에 고르면 돼</p>
+  <ul class="items">
+    <li><span class="h"><span class="n">1.</span>그냥 <b class="blue">연장</b>하기</span><span class="d">만기 전에 신청해야 하고, 신청 기간은 금융사마다 달라. 횟수 제한 없이 계속 혜택 받으면서 굴려.</span></li>
+    <li><span class="h"><span class="n">2.</span>해지하고 <b class="blue">새로</b> 만들기</span><span class="d">세금 0원 한도와 넣을 수 있는 돈(연 2,000 · 총 1억)을 처음부터 다시 받아. 대신 3년 유지기간도 처음부터. 수익이 비과세 한도(200만원) 가까이 쌓였다면 이쪽이 유리할 때가 많아.</span></li>
+    <li><span class="h"><span class="n">3.</span><b class="blue">연금계좌</b>로 옮기기</span><span class="d">가입 3년이 지났으면 만기 전이라도, 또는 만기일부터 60일 안에 연금저축 · IRP로 옮기면 옮긴 돈의 10%(최대 300만원)만큼 그해 세액공제 한도가 늘어나. 늘어난 300만원에 공제율 16.5%면 최대 49만 5,000원 더 돌려받아. 16.5%는 총급여 5,500만원(종합소득 4,500만원) 이하, 그 위는 13.2%.</span></li>
+  </ul>
+</section>
+
+<!-- 10 -->
+<section id="warn">
+  <span class="pill">주의할 것</span>
+  <p class="ans">이것만 피하면 돼</p>
+  <div class="box warn">
+    <ul class="items">
+      <li><span class="h"><b class="red">3년 전에 해지</b>하면 혜택을 돌려줘야 해</span><span class="d">덜 낸 세금을 다시 떼 (사실상 일반 계좌처럼 15.4%). 예외: 사망 · 해외 이주, 또는 해지 전 6개월 안에 생긴 퇴직 · 사업장 폐업 · 천재지변 · 3개월 이상 입원치료/요양 · 금융사 영업정지/인가취소/해산/파산. 예외로 인정받으려면 금융사에 특별해지 사유 신고서를 내야 해.</span></li>
+      <li><span class="h">만기가 <b class="red">지나면 연장 못 해</b></span><span class="d">연장은 만기 전에만 돼. 만기 때 남은 상품을 어떻게 처리하는지는 금융사마다 달라서 미리 안내를 확인해. 만기 뒤에 끝나는 상품(ELS 같은 것)은 담지 마.</span></li>
+      <li><span class="h"><b class="red">원금 보장</b>이 아니야</span><span class="d">세금 혜택이 있는 계좌일 뿐, 안에서 산 ETF · 주식은 오르기도 내리기도 해.</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- 11 -->
+<section id="mycheck">
+  <span class="pill">내 ISA 점검</span>
+  <p class="ans">해당하는 걸 눌러 봐</p>
+  <div class="box check" id="checkbox">
+    <label><input type="checkbox" data-k="has"><span><span class="q">ISA 계좌가 이미 있어</span><span class="why">없으면 비워 둬</span></span></label>
+    <label><input type="checkbox" data-k="bro"><span><span class="q">증권사 <b>중개형</b>이야 (또는 만들 거야)</span><span class="why">앱에서 계좌 이름 · 유형 확인</span></span></label>
+    <label><input type="checkbox" data-k="low"><span><span class="q">작년 총급여가 <b>5,000만원 이하</b>야</span><span class="why">다른 소득도 있으면 종합소득 3,800만원 이하</span></span></label>
+    <label><input type="checkbox" data-k="seo"><span><span class="q">이미 <b>서민형</b>으로 돼 있어</span><span class="why">앱에서 '서민형' 표시 확인</span></span></label>
+    <label><input type="checkbox" data-k="long"><span><span class="q">만기를 <b>길게</b> 잡아 뒀어</span><span class="why">3년짜리면 체크하지 마</span></span></label>
+    <label><input type="checkbox" data-k="buy"><span><span class="q">넣은 돈으로 <b>ETF를 샀어</b></span><span class="why">현금으로만 있으면 체크하지 마</span></span></label>
+    <div class="box yel" style="margin-bottom:0">
+      <h3>삐요가 보기엔</h3>
+      <ul id="todo"></ul>
+    </div>
+  </div>
+</section>
+
+<!-- 13 -->
+<section id="faq">
+  <span class="pill">자주 묻는 질문</span>
+  <div style="margin-top:12px">
+    <details><summary>은행에서 신탁형으로 만들었는데 어떡해?</summary>
+      <p>신탁형도 세금 혜택은 똑같아. 다만 국내 주식은 거의 못 담아(일부 은행만 정해진 몇 종목). 중개형으로 바꾸고 싶으면 <b>계좌 이전</b>을 하면 돼. 다른 금융사 · 다른 종류로 옮겨도 가입기간과 혜택이 그대로 이어져. 대신 안에 든 상품을 다 팔아 현금으로 만든 뒤 전액을 옮겨야 해. 옮길 증권사 앱에서 'ISA 이전'을 찾아봐. 그냥 해지하고 새로 만들면 3년 안 됐을 땐 혜택을 돌려줘야 해.</p></details>
+    <details><summary>ISA랑 연금저축 · IRP는 뭐가 달라?</summary>
+      <p>ISA는 3년 뒤 꺼내 쓸 수 있는 <b>중기 절세 통장</b>이고, 연금저축 · IRP는 넣을 때 세액공제를 받는 대신 <b>노후(55세 이후)</b>까지 묶어 두는 통장이야. 그래서 ISA로 굴리다가 만기에 연금계좌로 옮기는 방법을 많이 써.</p></details>
+    <details><summary>청년이면 따로 더 좋은 게 있어?</summary>
+      <p>지금 일반 ISA는 나이로 혜택이 달라지지 않아. 서민형 조건(작년 총급여 5,000만원 이하)에 맞는 사회초년생이 많으니 그것부터 챙겨.</p></details>
+    <details><summary>돈을 한 번에 못 넣으면 손해야?</summary>
+      <p>아니. 못 넣은 한도는 다음 해로 넘어가고, 넣고 싶을 때 넣으면 돼. 매달 꼭 넣어야 하는 돈도 없어.</p></details>
+    <details><summary>세금은 언제 계산돼?</summary>
+      <p>계좌 안에서 사고팔 때는 안 떼고, <b>만기나 해지할 때</b> 그동안 번 돈에서 손해와 수수료를 빼서 한 번에 계산해. 2025년부터 해지하는 계좌는 국내 주식으로 본 손해도 빼 줘(번 차익은 원래처럼 계산에 안 들어가). 대주주가 가진 주식은 제외. 국내 주식형 펀드 · ETF 손해는 빼 주지 않아.</p></details>
+    <details><summary>해지하면 다시 만들 수 있어?</summary>
+      <p>응. 조건만 맞으면 다시 만들 수 있어. 대신 3년 유지기간은 처음부터 다시 세어져.</p></details>
+    <details><summary>나중에 자격이 안 맞는 걸 알게 되면?</summary>
+      <p>금융소득종합과세나 서민형 소득은 국세청이 다음 해에 확인해. 가입 자격이 안 됐던 거면 혜택을 못 받고, 서민형 조건이 안 맞았으면 일반형으로 바뀌어. 반대로 조건이 맞으면 서민형으로 바뀌기도 해.</p></details>
+  </div>
+</section>
+
+<section id="save">
+  <span class="pill">한 장으로 저장</span>
+  <p class="ans">사진을 <b>길게 눌러</b> 갤러리에 저장해</p>
+  <img src="img/summary.png" alt="ISA 한 장 요약: 비과세 한도 일반형 200만원 서민형 400만원, 초과분 9.9% 분리과세, 납입 한도 연 2,000만원 총 1억원, 의무가입기간 3년, 납입원금 범위 내 중도인출, 중개형은 증권사 · 만기 길게 · 소득확인증명서" style="width:100%; border:2px solid var(--line); border-radius:18px; margin-top:6px">
+</section>
+
+<div class="links">
+  <a class="main" href="https://www.instagram.com/piyo_toon/">인스타 @piyo_toon 에서 다음 편 보기</a>
+  <a href="https://blog.naver.com/piyotoon">삐요 블로그</a>
+  <a href="https://litt.ly/piyo_toon">삐요 링크 모음</a>
+</div>
+
+<footer>
+  <p><b>원금 보장 아님 · 투자 권유 아님.</b> 이 정리표는 제도를 쉽게 설명하려고 만든 자료야. 상품 선택과 투자 결정은 본인 판단이고, 세부 조건은 가입하는 금융사 안내를 꼭 확인해.</p>
+  <p>기준일 2026년 10월 22일. 참고한 자료:</p>
+  <ul>
+    <li>조세특례제한법 제91조의18 (개인종합자산관리계좌에 대한 과세특례), 제129조의2</li>
+    <li>소득세법 제59조의3 (연금계좌세액공제)</li>
+    <li>조세특례제한법 시행령 제93조의4 · 제81조, 시행규칙 제42조의3, 소득세법 시행령 제118조의2</li>
+    <li>국세청 홈택스 소득확인증명서(개인종합자산관리계좌 가입용) 안내, 증권사 · 은행 ISA 상품 설명서</li>
+  </ul>
+  <p>만든 사람 · 삐요 (@piyo_toon) · © 2026</p>
+</footer>
+</div>
+<a class="top" href="#" aria-label="맨 위로">↑</a>
+
+<script>
+(function(){
+  var box=document.getElementById('checkbox'), out=document.getElementById('todo');
+  var KEY='piyo-isa-check';
+  function load(){ try{ return JSON.parse(localStorage.getItem(KEY)||'{}'); }catch(e){ return {}; } }
+  function save(v){ try{ localStorage.setItem(KEY, JSON.stringify(v)); }catch(e){} }
+  var st=load();
+  box.querySelectorAll('input').forEach(function(i){ i.checked=!!st[i.dataset.k]; i.addEventListener('change',run); });
+  function run(){
+    var c={}; box.querySelectorAll('input').forEach(function(i){ c[i.dataset.k]=i.checked; }); save(c);
+    var t=[];
+    if(!c.has){
+      t.push('아직 없으면 <b>증권사 앱에서 중개형</b>으로 만들어. 돈이 없어도 3년 유지기간은 오늘부터 세어져.');
+      t.push('만들 때 <b>만기는 길게</b> 잡아.');
+      if(c.low) t.push('작년 총급여 5,000만원 이하(다른 소득도 있으면 종합소득 3,800만원 이하)면 <b>소득확인증명서</b> 내서 서민형으로!');
+    } else {
+      if(!c.bro) t.push('주식 · ETF를 직접 사려면 <b>중개형</b>이어야 해. 해지하지 말고 증권사 중개형으로 <b>계좌 이전</b>을 알아봐. 가입기간이 그대로 이어져.');
+      if(c.low && !c.seo) t.push('서민형 대상일 수 있어. 가입한 해라면 지금, 아니면 <b>연장할 때</b> 소득확인증명서를 내서 서민형으로 바꿔. 세금 0원 한도가 두 배야.');
+      if(!c.long) t.push('<b>만기일</b>을 확인하고, 짧으면 만기 전에 <b>연장 신청</b>해.');
+      if(!c.buy) t.push('돈만 넣어 두면 현금으로 놀아. <b>ETF부터</b> 사 보자 (다음 편 ETF 지도에서!).');
+      if(!t.length) t.push('<span class="done">완벽해! 3년 채우고 연장 · 새로 만들기 · 연금 이전 중에 고르면 돼.</span>');
+    }
+    out.innerHTML=t.map(function(s){return '<li>'+s+'</li>';}).join('');
+  }
+  run();
+})();
+</script>
+</body>
+</html>
